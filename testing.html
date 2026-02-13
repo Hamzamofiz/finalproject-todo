@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do App</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f2f2;
+      display: flex;
+      justify-content: center;
+      padding-top: 50px;
+    }
+
+    .app {
+      background: #fff;
+      width: 350px;
+      padding: 20px;
+      border-radius: 6px;
+    }
+
+    h2 {
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 5px;
+    }
+
+    input {
+      flex: 1;
+      padding: 8px;
+    }
+
+    button.add {
+      padding: 8px 12px;
+      cursor: pointer;
+      background-color:  #0d6efd;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+
+    li {
+      background: #eee;
+      padding: 8px;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .actions button {
+      margin-left: 5px;
+      cursor: pointer;
+    }
+
+    .edit {
+      background: #ffc107;
+      border: none;
+      padding: 4px 6px;
+    }
+
+    .delete {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      padding: 4px 6px;
+    }
+
+    .error {
+      color: red;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <h2>To-Do App</h2>
+
+    <div class="input-group">
+      <input type="text" id="taskInput" placeholder="Enter task..." />
+      <button class="add" onclick="addTask()">Add</button>
+    </div>
+
+    <div id="error" class="error"></div>
+    <ul id="taskList"></ul>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      push,
+      set,
+      onValue,
+      update,
+      remove
+    } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCs_B7iekefBvbqyqSHzOklKQtqTZ52a6M",
+      authDomain: "quizgame-a8572.firebaseapp.com",
+      databaseURL: "https://quizgame-a8572-default-rtdb.firebaseio.com",
+      projectId: "quizgame-a8572",
+      storageBucket: "quizgame-a8572.firebasestorage.app",
+      messagingSenderId: "463532238907",
+      appId: "1:463532238907:web:affbd9f6c23cf26a4b941e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const database = getDatabase(app);
+
+    let tasks = [];
+
+   
+    window.addTask = function () {
+      const input = document.getElementById('taskInput');
+      const error = document.getElementById('error');
+      const value = input.value.trim();
+
+      if (value === '') {
+        error.textContent = 'Task cannot be empty';
+        return;
+      }
+
+      const taskRef = push(ref(database, "tasks"));
+      set(taskRef, {
+        text: value
+      });
+
+      input.value = '';
+      error.textContent = '';
+    };
+
+    
+    function loadTasks() {
+      const tasksRef = ref(database, "tasks");
+
+      onValue(tasksRef, (snapshot) => {
+        tasks = [];
+        snapshot.forEach(child => {
+          tasks.push({
+            id: child.key,
+            text: child.val().text
+          });
+        });
+        renderTasks();
+      });
+    }
+
+    loadTasks();
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+
+      tasks.forEach(task => {
+        const li = document.createElement('li');
+
+        const span = document.createElement('span');
+        span.textContent = task.text;
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.textContent = 'Edit';
+        editBtn.className = 'edit';
+        editBtn.onclick = () => editTask(task.id, task.text);
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'Delete';
+        delBtn.className = 'delete';
+        delBtn.onclick = () => deleteTask(task.id);
+
+        actions.append(editBtn, delBtn);
+        li.append(span, actions);
+        list.appendChild(li);
+      });
+    }
+
+    function editTask(id, oldText) {
+      const newText = prompt('Edit task', oldText);
+      if (!newText || newText.trim() === '') return;
+
+      update(ref(database, "tasks/" + id), {
+        text: newText.trim()
+      });
+    }
+
+    function deleteTask(id) {
+      remove(ref(database, "tasks/" + id));
+    }
+  </script>
+
+</body>
+</html>
